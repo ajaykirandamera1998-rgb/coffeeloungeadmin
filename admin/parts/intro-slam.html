@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Coffee Lounge CIO - Intro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;800&family=Bungee&display=swap" rel="stylesheet">
+<style>
+  /* INTRO: six landmarks slam in one by one, then the logo drops in.
+     Each landmark is one panel (.panel). JS turns a panel on every STEP ms. */
+  :root{
+    --ink:#1B0F08; --paper:#FFF3DC; --orange:#FF7A1A; --yellow:#FFCB2E;
+    --red:#F0443A; --pink:#FF8FB1; --mint:#7ED9B5; --sky:#6EC3F2;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);font-family:Figtree,Arial,sans-serif}
+  #stage{position:fixed;inset:0;overflow:hidden}
+
+  /* ---------- one panel = one landmark ---------- */
+  .panel{position:absolute;inset:0;background:var(--bg);visibility:hidden;overflow:hidden}
+  .panel.on{visibility:visible}
+  .panel::before{content:"";position:absolute;inset:0;                                 /* retro halftone dots */
+    background-image:radial-gradient(rgba(27,15,8,.16) 2.2px,transparent 2.8px);background-size:20px 20px}
+  .rays{position:absolute;left:50%;top:46%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;   /* sunburst */
+    background:repeating-conic-gradient(rgba(255,255,255,.3) 0 9deg,transparent 9deg 18deg);
+    animation:spin 14s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .inner{z-index:2;position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5vh}
+  .sticker{position:relative;width:min(var(--w,88vw),calc(var(--ar) * var(--h,46vh)));opacity:0}
+  .sticker img{display:block;width:100%;height:auto;filter:drop-shadow(6px 8px 0 var(--ink))}
+  .label{font:400 clamp(17px,5.2vw,34px)/1 Bungee,Impact,sans-serif;color:var(--ink);background:var(--yellow);
+    border:5px solid var(--ink);border-radius:999px;padding:.55em 1.1em .45em;box-shadow:6px 7px 0 var(--ink);
+    opacity:0;transform:rotate(-2deg);white-space:nowrap}
+  .num{position:absolute;left:4vw;bottom:1vh;font:400 clamp(90px,34vw,300px)/1 Bungee,Impact,sans-serif;
+    color:rgba(255,255,255,.4);-webkit-text-stroke:3px var(--ink);letter-spacing:-.02em;pointer-events:none;z-index:1}
+  .ring{position:absolute;left:50%;top:50%;width:30vmin;height:30vmin;margin:-15vmin 0 0 -15vmin;border-radius:50%;
+    border:7px solid var(--ink);opacity:0}
+
+  /* little stars that fly out when a landmark lands */
+  .spark{position:absolute;width:var(--s);height:var(--s);background:var(--c);border:3px solid var(--ink);
+    clip-path:none;border-radius:50%;opacity:0;animation:fly .8s cubic-bezier(.1,.7,.3,1) forwards}
+  .spark.star{border:0;border-radius:0;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+  @keyframes fly{0%{opacity:1;transform:translate(0,0) scale(.3) rotate(0)}
+    100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1) rotate(var(--r))}}
+
+  /* wipes: each panel enters from a different side */
+  @keyframes wipeL{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+  @keyframes wipeR{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0 0 0 0)}}
+  @keyframes wipeT{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+  @keyframes wipeB{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0 0 0 0)}}
+  .panel.on.w0{animation:wipeL .32s cubic-bezier(.7,0,.2,1) both}
+  .panel.on.w1{animation:wipeB .32s cubic-bezier(.7,0,.2,1) both}
+  .panel.on.w2{animation:wipeR .32s cubic-bezier(.7,0,.2,1) both}
+  .panel.on.w3{animation:wipeT .32s cubic-bezier(.7,0,.2,1) both}
+
+  /* the slam: big and tilted -> lands with a thud -> wobbles a little */
+  @keyframes slam{
+    0%  {opacity:0;transform:scale(2.4) rotate(calc(var(--rot) - 14deg))}
+    55% {opacity:1;transform:scale(.93) rotate(var(--rot))}
+    75% {transform:scale(1.04) rotate(var(--rot))}
+    100%{opacity:1;transform:scale(1) rotate(var(--rot))}
+  }
+  @keyframes wobble{from{transform:scale(1) rotate(calc(var(--rot) - 1.2deg))}to{transform:scale(1.015) rotate(calc(var(--rot) + 1.2deg))}}
+  @keyframes thud{0%,100%{transform:none}20%{transform:translate(-9px,7px)}40%{transform:translate(8px,-6px)}60%{transform:translate(-5px,4px)}80%{transform:translate(3px,-2px)}}
+  @keyframes ringout{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(3.4)}}
+  @keyframes labelin{0%{opacity:0;transform:translateY(40px) rotate(-8deg) scale(.7)}
+    65%{opacity:1;transform:translateY(-6px) rotate(-1deg) scale(1.05)}100%{opacity:1;transform:rotate(-2deg)}}
+
+  .panel.on .sticker{animation:slam .42s cubic-bezier(.3,1.2,.5,1) .22s both, wobble 1.5s ease-in-out .9s infinite alternate}
+  .panel.on .inner{animation:thud .3s linear .58s both}
+  .panel.on .ring{animation:ringout .55s ease-out .6s both}
+  .panel.on .label{animation:labelin .45s cubic-bezier(.2,1.2,.4,1) .72s both}
+
+  /* progress dashes along the top (like stories) */
+  #bar{position:absolute;left:4vw;right:4vw;top:max(14px,env(safe-area-inset-top));display:flex;gap:6px;z-index:50}
+  #bar i{flex:1;height:8px;border:3px solid var(--ink);border-radius:9px;background:rgba(255,255,255,.55);overflow:hidden;position:relative}
+  #bar i::after{content:"";position:absolute;inset:0;background:var(--ink);transform:scaleX(0);transform-origin:0 50%}
+  #bar i.on::after{transform:scaleX(1);transition:transform var(--step) linear}
+  #stage.final #bar{display:none}
+
+  /* ---------- finale: logo on stacked cards ---------- */
+  #final{position:absolute;inset:0;background:var(--paper);z-index:60;visibility:hidden;overflow:hidden;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5vh}
+  #final.on{visibility:visible;animation:wipeB .45s cubic-bezier(.7,0,.2,1) both}
+  #final::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(27,15,8,.13) 2.2px,transparent 2.8px);background-size:20px 20px}
+  #final .rays{background:repeating-conic-gradient(rgba(255,143,177,.28) 0 9deg,transparent 9deg 18deg)}
+  .cardwrap{position:relative;width:min(88vw,820px);aspect-ratio:1036/537;opacity:0}
+  .card{position:absolute;inset:-4% -3%;border:6px solid var(--ink);border-radius:34px;box-shadow:10px 12px 0 var(--ink)}
+  #c3{background:var(--pink);transform:rotate(3deg)}
+  #c2{background:var(--yellow);transform:rotate(-2.5deg)}
+  #c1{background:#fff;inset:-3% -2%}
+  .cardwrap img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(3px 4px 0 rgba(27,15,8,.5))}
+  .tag{position:relative;font:400 clamp(16px,4.6vw,30px)/1 Bungee,Impact,sans-serif;color:var(--ink);background:var(--pink);
+    border:5px solid var(--ink);border-radius:999px;padding:.55em 1.2em .45em;box-shadow:6px 7px 0 var(--ink);opacity:0;transform:rotate(-2deg)}
+  @keyframes drop{0%{opacity:0;transform:translateY(-70vh) rotate(-8deg) scale(1.1)}
+    60%{opacity:1;transform:translateY(2vh) rotate(1deg)}78%{transform:translateY(-1.2vh)}100%{opacity:1;transform:none}}
+  #final.on .cardwrap{animation:drop .75s cubic-bezier(.3,.9,.4,1) .35s both}
+  #final.on .tag{animation:labelin .5s cubic-bezier(.2,1.2,.4,1) 1.05s both}
+  #final.on .rays{animation:spin 14s linear infinite}
+
+  /* ---------- end state (also used for skip / reduced motion) ---------- */
+  #stage.done .panel{display:none}
+  #stage.done #final{visibility:visible;animation:none}
+  #stage.done .cardwrap,#stage.done .tag{animation:none;opacity:1;transform:none}
+  #stage.done .tag{transform:rotate(-2deg)}
+
+  @media (min-aspect-ratio:1/1){ .sticker{--w:70vw;--h:58vh} .inner{gap:4vh} }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <div id="bar"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+  <!-- --bg = panel colour, --ar = picture shape (width/height), --rot = tilt, --w/--h = max size -->
+  <div class="panel w0" style="--bg:#6EC3F2"><div class="rays"></div><div class="inner">
+    <div class="ring"></div><div class="sticker" style="--ar:1.065;--rot:-3deg"><img src="../images/intro/kakatiya.webp" alt="Kakatiya Kala Thoranam"></div>
+    <div class="label">Kakatiya Kala Thoranam</div></div><div class="num">01</div></div>
+
+  <div class="panel w1" style="--bg:#FF8FB1"><div class="rays"></div><div class="inner">
+    <div class="ring"></div><div class="sticker" style="--ar:2.375;--rot:2.5deg;--w:94vw"><img src="../images/intro/thousand.webp" alt="Thousand Pillar Temple"></div>
+    <div class="label">Thousand Pillar Temple</div></div><div class="num">02</div></div>
+
+  <div class="panel w2" style="--bg:#7ED9B5"><div class="rays"></div><div class="inner">
+    <div class="ring"></div><div class="sticker" style="--ar:1.982;--rot:-2.5deg;--w:94vw"><img src="../images/intro/ramappa.webp" alt="Ramappa Temple"></div>
+    <div class="label">Ramappa Temple</div></div><div class="num">03</div></div>
+
+  <div class="panel w3" style="--bg:#FFF3DC"><div class="rays"></div><div class="inner">
+    <div class="ring"></div><div class="sticker" style="--ar:1.957;--rot:3deg;--w:94vw"><img src="../images/intro/bhadra.webp" alt="Bhadrakali Temple"></div>
+    <div class="label">Bhadrakali Temple</div></div><div class="num">04</div></div>
+
+  <div class="panel w0" style="--bg:#6EC3F2"><div class="rays"></div><div class="inner">
+    <div class="ring"></div><div class="sticker" style="--ar:3.251;--rot:-3deg;--w:104vw"><img src="../images/intro/bridge.webp" alt="Laknavaram Bridge"></div>
+    <div class="label">Laknavaram Bridge</div></div><div class="num">05</div></div>
+
+  <div class="panel w1" style="--bg:#FF8FB1"><div class="rays"></div><div class="inner">
+    <div class="ring"></div><div class="sticker" style="--ar:.452;--rot:2deg;--h:52vh"><img src="../images/intro/symbols.webp" alt="Sammakka Saralamma"></div>
+    <div class="label">Sammakka Saralamma</div></div><div class="num">06</div></div>
+
+  <!-- finale -->
+  <div id="final"><div class="rays"></div>
+    <div class="cardwrap"><div class="card" id="c3"></div><div class="card" id="c2"></div><div class="card" id="c1"></div>
+      <img src="../images/intro/logo.webp" alt="Hot &amp; Cold Coffee Lounge CIO - Stuffed with Games"></div>
+    <div class="tag">Hamara Warangal</div>
+  </div>
+</div>
+
+<script>
+  // ---- settings ----
+  const NEXT_URL  = '';     // e.g. 'home.html' to continue to your site after the intro ('' = stay here)
+  const PLAY_ONCE = false;  // true = skip the intro for returning visitors (per browser session)
+  const STEP      = 950;    // ms each landmark stays on screen
+  const TOTAL_MS  = 8300;   // intro length (6 landmarks + logo)
+
+  const stage  = document.getElementById('stage');
+  const panels = [...document.querySelectorAll('.panel')];
+  const dashes = [...document.querySelectorAll('#bar i')];
+  const fin    = document.getElementById('final');
+  const COLORS = ['#FFCB2E','#FF7A1A','#F0443A','#FF8FB1','#7ED9B5','#6EC3F2','#fff'];
+  stage.style.setProperty('--step', STEP + 'ms');
+  let timers = [];
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+
+  // a burst of little stars and dots from the middle of `host`
+  function burst(host, n){
+    for(let i = 0; i < n; i++){
+      const a = Math.random() * Math.PI * 2, d = 90 + Math.random() * Math.min(innerWidth, innerHeight) * .42;
+      const e = document.createElement('i');
+      e.className = 'spark' + (Math.random() < .6 ? ' star' : '');
+      e.style.cssText = 'left:50%;top:48%;--s:' + (14 + Math.random() * 22) + 'px;--c:' + COLORS[i % COLORS.length] +
+        ';--dx:' + Math.round(Math.cos(a) * d) + 'px;--dy:' + Math.round(Math.sin(a) * d) + 'px;--r:' + Math.round(Math.random() * 360 - 180) + 'deg';
+      host.appendChild(e);
+      setTimeout(function(){ e.remove(); }, 1000);
+    }
+  }
+
+  function reset(){
+    timers.forEach(clearTimeout); timers = [];
+    stage.classList.remove('final','done');
+    panels.forEach(function(p){ p.classList.remove('on'); });
+    dashes.forEach(function(d){ d.classList.remove('on'); });
+    fin.classList.remove('on');
+    void stage.offsetWidth;                                  // restart the animations
+  }
+
+  function finish(){
+    timers.forEach(clearTimeout); timers = [];
+    stage.classList.add('done','final');
+    document.body.classList.add('finished');
+    try{ sessionStorage.setItem('introSeen','1'); }catch(e){}
+    document.dispatchEvent(new Event('intro:done'));
+    try{ parent.postMessage('intro:done','*'); }catch(e){}   // tells index.html: show the Open Menu button
+    if(NEXT_URL){ setTimeout(function(){ location.href = NEXT_URL; }, 900); }
+  }
+
+  function play(){
+    reset();
+    document.body.classList.remove('finished');
+    panels.forEach(function(p, i){
+      p.style.zIndex = 10 + i;
+      later(function(){
+        p.classList.add('on'); dashes[i].classList.add('on');
+        later(function(){ burst(p, 12); }, 600);             // the "thud" moment
+      }, i * STEP);
+    });
+    later(function(){                                        // finale
+      stage.classList.add('final'); fin.classList.add('on');
+      later(function(){ burst(fin, 22); }, 1000);
+    }, panels.length * STEP);
+    later(finish, TOTAL_MS);
+  }
+
+  let seen = false;
+  try{ seen = PLAY_ONCE && sessionStorage.getItem('introSeen'); }catch(e){}
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(seen || reduce){ finish(); } else { play(); }
+</script>
+</body>
+</html>

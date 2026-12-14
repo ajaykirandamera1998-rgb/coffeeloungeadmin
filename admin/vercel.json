@@ -1,0 +1,3 @@
+{
+  "functions": { "api/*.js": { "includeFiles": "parts/pandu-brain.txt" } }
+}

@@ -1,0 +1,28 @@
+stall,id,name,price,veg,spice,serves,cat,desc,avail
+continental,CL-P1,"Margherita Pizza",199,true,0,"1 to 2","Pizza","Fresh basil, melted mozzarella, slow tomato sauce.",yes
+continental,CL-P2,"Veg Supreme Pizza",229,true,1,"1 to 2","Pizza","Olives, mushroom, peppers, corn and onion. A garden on a crust.",yes
+continental,CL-P3,"Paneer Tikka Pizza",239,true,2,"1 to 2","Pizza","Charred tandoori paneer cubes with onion and capsicum.",yes
+continental,CL-P4,"Peri Peri Chicken Pizza",269,false,3,"1 to 2","Pizza","Peri peri grilled chicken, peppers and a proper kick.",yes
+continental,CL-P5,"BBQ Chicken Pizza",289,false,1,"1 to 2","Pizza","Sticky BBQ glaze over smoky chicken and red onion.",yes
+continental,CL-C1,"Cappuccino",120,true,0,"1","Coffee","Rich espresso with silky steamed milk foam.",yes
+continental,CL-C2,"Hazelnut Latte",140,true,0,"1","Coffee","Smooth latte with a toasty hazelnut note.",yes
+continental,CL-S1,"Cold Coffee with Ice Cream",150,true,0,"1","Cold & Shakes","Chilled coffee blended thick, topped with ice cream.",yes
+continental,CL-S2,"Chocolate Thick Shake",160,true,0,"1","Cold & Shakes","Dense, creamy chocolate shake. Very thick.",yes
+continental,CL-S3,"Oreo Shake",170,true,0,"1","Cold & Shakes","Crushed Oreo blended with vanilla ice cream. Cookies in every sip.",yes
+continental,CL-S4,"Strawberry Shake",160,true,0,"1","Cold & Shakes","Fresh strawberry, cold milk and a scoop of ice cream.",yes
+continental,CL-S5,"Mango Shake",150,true,0,"1","Cold & Shakes","Thick mango shake made with ripe, sweet mangoes.",yes
+continental,CL-B1,"Veg Club Sandwich",139,true,0,"1","Bites","Triple-decker toasted sandwich with fresh veggies.",yes
+continental,CL-B2,"Grilled Chicken Burger",189,false,1,"1","Bites","Juicy grilled chicken, lettuce and house sauce.",yes
+continental,CL-F1,"Loaded French Fries",119,true,1,"2","Bites","Crisp fries with cheese sauce and seasoning. Great to share.",yes
+continental,CL-D1,"Chocolate Brownie with Ice Cream",149,true,0,"1 to 2","Dessert","Warm fudgy brownie, cold vanilla scoop.",yes
+dosa,DC-1,"Masala Dosa",80,true,1,"1","Dosas","Crisp golden dosa folded around spiced potato. Sambar and two chutneys.",yes
+dosa,DC-2,"Plain Dosa",60,true,0,"1","Dosas","Thin, crisp and simple. Let the chutneys do the talking.",yes
+dosa,DC-3,"Ghee Roast Dosa",100,true,0,"1","Dosas","Roasted till it shatters, brushed with a melting dot of ghee.",yes
+dosa,DC-4,"Paneer Dosa",120,true,2,"1","Dosas","Masala paneer with peppers tucked inside a crisp dosa.",yes
+dosa,DC-5,"Egg Dosa",90,false,1,"1","Dosas","Egg spread on the tawa with onion and green chilli, folded and crisped.",yes
+dosa,DC-T1,"Idli (3 pcs)",50,true,0,"1","Tiffins","Three soft steamed idlis with sambar and chutneys.",yes
+dosa,DC-T2,"Medu Vada (2 pcs)",60,true,0,"1","Tiffins","Crunchy outside, fluffy inside. Wonderful with sambar.",yes
+dosa,DC-T3,"Pesarattu",70,true,1,"1","Tiffins","Green gram dosa with ginger chutney. Light and healthy.",yes
+dosa,DC-T4,"Set Dosa (3 pcs)",80,true,0,"1","Tiffins","Three fluffy sponge dosas with sagu and chutney.",yes
+dosa,DC-T5,"Onion Uttapam",80,true,1,"1","Tiffins","Thick, soft uttapam topped with onion and green chilli.",yes
+dosa,DC-D1,"Filter Coffee",30,true,0,"1","Drinks","Strong South Indian filter coffee in a steel tumbler.",yes

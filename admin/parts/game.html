@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Order Up! Selfie Puzzle</title>
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Figtree:wght@600;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board-charcoal:#2B2320;
+    --ticket-cream:#FAF6EC;
+    --stamp-red:#C6432B;
+    --ember-gold:#E3A857;
+    --herb-green:#6B8F5A;
+    --ink:#2B2320;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent; user-select:none;}
+  html,body{
+    margin:0; padding:0; height:100%; width:100%; overflow:hidden;
+    background:var(--board-charcoal);
+    background-image:
+      radial-gradient(circle at 20% 20%, rgba(255,255,255,0.03), transparent 40%),
+      radial-gradient(circle at 80% 80%, rgba(255,255,255,0.03), transparent 40%);
+    font-family:'Space Mono', monospace;
+    color:var(--ticket-cream);
+  }
+  .display{font-family:'Bungee', cursive;}
+
+  #app{position:relative; height:100vh; width:100vw; display:flex; align-items:center; justify-content:center;}
+
+  .screen{
+    position:absolute; inset:0; display:none;
+    align-items:center; justify-content:center; flex-direction:column;
+    padding:4vh 4vw;
+  }
+  .screen.active{display:flex;}
+
+  /* ---------- Ticket card shell used on every screen ---------- */
+  .ticket{
+    background:var(--ticket-cream);
+    color:var(--ink);
+    border-radius:6px;
+    padding:clamp(20px,3vw,40px);
+    box-shadow:0 20px 60px rgba(0,0,0,0.45);
+    position:relative;
+    max-width:96vw;
+  }
+  .ticket::before, .ticket::after{
+    content:"";
+    position:absolute; left:0; right:0; height:14px;
+    background-image: radial-gradient(circle, var(--board-charcoal) 6px, transparent 7px);
+    background-size:22px 22px; background-position:2px center; background-repeat:repeat-x;
+  }
+  .ticket::before{top:-7px;}
+  .ticket::after{bottom:-7px;}
+
+  .eyebrow{
+    font-size:clamp(11px,1.4vw,14px); letter-spacing:.18em; text-transform:uppercase;
+    color:var(--stamp-red); font-weight:700; text-align:center; margin-bottom:6px;
+  }
+  h1.display{
+    font-size:clamp(28px,4.2vw,52px); text-align:center; margin:0 0 6px 0; color:var(--ink);
+    letter-spacing:.02em;
+  }
+  .subtext{ text-align:center; font-size:clamp(12px,1.4vw,15px); opacity:.75; margin-bottom:24px;}
+
+  /* ---------- Start screen ---------- */
+  #screen-start .ticket{ width:min(560px,92vw); text-align:center;}
+  .rest-name{ font-size:clamp(13px,1.6vw,16px); letter-spacing:.12em; text-transform:uppercase; opacity:.55; margin-bottom:18px;}
+
+  .difficulty-row{ display:flex; gap:10px; justify-content:center; margin:22px 0 28px 0; flex-wrap:wrap;}
+  .diff-btn{
+    font-family:'Space Mono',monospace; font-weight:700; font-size:14px;
+    padding:10px 18px; border-radius:999px; border:2px dashed var(--ink);
+    background:transparent; color:var(--ink); cursor:pointer;
+  }
+  .diff-btn.selected{ background:var(--ink); color:var(--ticket-cream); border-style:solid;}
+
+  .big-btn{
+    font-family:'Bungee',cursive; font-size:clamp(16px,2vw,20px);
+    background:var(--stamp-red); color:var(--ticket-cream);
+    border:none; border-radius:8px; padding:16px 30px; cursor:pointer;
+    box-shadow:0 6px 0 #8f2f1e; letter-spacing:.03em;
+    transition:transform .08s ease, box-shadow .2s ease;
+    position:relative;
+  }
+  .big-btn:active{ transform:translateY(4px); box-shadow:0 2px 0 #8f2f1e;}
+  .big-btn.pulse{ animation:pulseGlow 1.8s ease-in-out infinite; }
+  @keyframes pulseGlow{
+    0%,100%{ box-shadow:0 6px 0 #8f2f1e, 0 0 0 0 rgba(198,67,43,0.5); }
+    50%{ box-shadow:0 6px 0 #8f2f1e, 0 0 0 12px rgba(198,67,43,0); }
+  }
+  .ghost-btn{
+    font-family:'Space Mono',monospace; font-weight:700; font-size:13px;
+    background:transparent; border:2px solid var(--ink); color:var(--ink);
+    border-radius:8px; padding:10px 16px; cursor:pointer; margin-top:14px;
+  }
+  .action-col{ display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .or-label{ font-size:11px; opacity:.5; letter-spacing:.1em; margin:10px 0 2px; }
+
+  #cameraInput, #galleryInput{display:none;}
+
+  /* ---------- Live camera overlay ---------- */
+  #cameraOverlay{
+    position:fixed; inset:0; background:#000; z-index:50;
+    display:none; align-items:center; justify-content:center; flex-direction:column;
+  }
+  #cameraOverlay.active{ display:flex; }
+  #cameraVideo{
+    width:min(90vw,520px); height:min(90vw,520px); object-fit:cover;
+    border-radius:10px; transform:scaleX(-1); background:#111;
+    box-shadow:0 20px 60px rgba(0,0,0,.6);
+  }
+  .camera-controls{ display:flex; gap:16px; margin-top:22px; align-items:center; }
+  .shutter-btn{
+    width:64px; height:64px; border-radius:50%; background:var(--ticket-cream);
+    border:5px solid var(--stamp-red); cursor:pointer;
+  }
+  .cam-note{ color:var(--ticket-cream); opacity:.7; font-size:12px; margin-top:14px; text-align:center; max-width:80vw;}
+
+  /* ---------- Puzzle screen ---------- */
+  #screen-puzzle{ position:relative; }
+  .puzzle-header{
+    display:flex; align-items:center; justify-content:space-between;
+    width:min(640px,92vw); margin-bottom:14px;
+  }
+  .timer{ font-size:clamp(16px,2vw,22px); font-weight:700; color:var(--ember-gold); }
+  .timer::before{ content:"⏱ "; }
+  .peek-btn{
+    font-family:'Space Mono',monospace; font-size:12px; font-weight:700;
+    background:var(--ticket-cream); color:var(--ink); border:none; border-radius:6px;
+    padding:8px 12px; cursor:pointer;
+  }
+
+  #board-wrap{
+    position:relative;
+    background:var(--ticket-cream);
+    border-radius:6px;
+    box-shadow:0 20px 60px rgba(0,0,0,0.45);
+    padding:10px;
+  }
+  #board{ position:relative; overflow:visible; }
+  .piece{
+    position:absolute; top:0; left:0;
+    border-radius:3px;
+    box-shadow:0 3px 8px rgba(0,0,0,0.35), inset 0 0 0 1px rgba(255,255,255,0.25);
+    background-repeat:no-repeat;
+    cursor:pointer;
+    transition:transform .45s cubic-bezier(.34,1.56,.64,1), filter .2s ease, box-shadow .2s ease;
+    outline:3px dashed rgba(43,35,32,0.15);
+    outline-offset:-3px;
+  }
+  .piece.selected{
+    filter:brightness(1.08);
+    box-shadow:0 8px 18px rgba(0,0,0,0.45), 0 0 0 4px var(--ember-gold);
+    z-index:5;
+  }
+  .piece.locked{ outline:3px solid rgba(107,143,90,0.35); }
+
+  #peek-backdrop{
+    position:fixed; inset:0; background:rgba(0,0,0,0.55);
+    opacity:0; pointer-events:none; transition:opacity .15s ease; z-index:19;
+  }
+  #peek-backdrop.show{ opacity:1; }
+  #peek-thumb{
+    position:fixed; top:50%; left:50%; transform:translate(-50%,-50%) scale(.94);
+    width:min(78vw,520px); height:min(78vw,520px);
+    border-radius:10px; border:6px solid var(--ticket-cream); box-shadow:0 20px 50px rgba(0,0,0,.5);
+    background-size:cover; background-position:center;
+    opacity:0; pointer-events:none; transition:opacity .15s ease, transform .15s ease; z-index:20;
+  }
+  #peek-thumb.show{ opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #peek-thumb::after{
+    content:"Your Original Photo"; position:absolute; bottom:-34px; left:0; right:0;
+    text-align:center; font-family:'Space Mono',monospace; font-size:12px; color:var(--ticket-cream); opacity:.8;
+  }
+
+  /* ---------- Win screen ---------- */
+  #screen-win .ticket{ width:min(520px,92vw); text-align:center; position:relative; overflow:hidden;}
+  .stamp{
+    display:inline-block; font-family:'Bungee',cursive; color:var(--stamp-red);
+    border:5px double var(--stamp-red); border-radius:10px;
+    padding:10px 26px; font-size:clamp(22px,3.4vw,34px);
+    transform:rotate(-7deg) scale(0);
+    animation:stampIn .5s cubic-bezier(.2,1.6,.4,1) forwards .15s;
+    margin-bottom:18px;
+  }
+  @keyframes stampIn{ to{ transform:rotate(-7deg) scale(1); } }
+  .win-time{ font-size:15px; opacity:.7; margin-bottom:22px; }
+
+  .confetti-piece{
+    position:absolute; top:-20px; width:10px; height:16px; border-radius:2px;
+    animation:fall linear forwards;
+  }
+  @keyframes fall{ to{ transform:translateY(110vh) rotate(360deg); opacity:.9; } }
+
+  .btn-row{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+
+  /* ---------- Tutorial overlay ---------- */
+  #tutorialOverlay{
+    position:fixed; inset:0; background:rgba(20,16,14,0.82); z-index:30;
+    display:none; align-items:flex-end; justify-content:center; padding-bottom:6vh;
+  }
+  #tutorialOverlay.active{ display:flex; }
+  .tut-card{
+    background:var(--ticket-cream); color:var(--ink); border-radius:10px;
+    padding:22px 26px; width:min(480px,90vw); text-align:center;
+    box-shadow:0 20px 50px rgba(0,0,0,.5); position:relative;
+  }
+  .tut-step-label{ font-size:11px; letter-spacing:.15em; text-transform:uppercase; color:var(--stamp-red); font-weight:700; margin-bottom:8px;}
+  .tut-text{ font-family:'Bungee',cursive; font-size:clamp(15px,2.2vw,19px); line-height:1.5; min-height:2.6em; }
+  .tut-text .char{ opacity:0; animation:charIn .02s forwards; }
+  @keyframes charIn{ to{ opacity:1; } }
+  .tut-demo{ display:flex; justify-content:center; gap:14px; margin:16px 0; height:52px; align-items:center; position:relative; }
+  .tut-tile{ width:40px; height:40px; border-radius:5px; background:var(--ember-gold); outline:2px dashed rgba(43,35,32,.3); transition:transform .5s cubic-bezier(.3,1.5,.5,1); }
+  .tut-tile.b{ background:var(--stamp-red); }
+  .tut-tile.swap-a{ transform:translateX(54px); }
+  .tut-tile.swap-b{ transform:translateX(-54px); }
+  .tut-hand{ position:absolute; font-size:22px; top:-6px; animation:tapBounce 1s ease-in-out infinite; }
+  @keyframes tapBounce{ 0%,100%{ transform:translateY(0) scale(1);} 50%{ transform:translateY(4px) scale(.9);} }
+  .tut-dots{ display:flex; gap:6px; justify-content:center; margin-top:14px; }
+  .tut-dot{ width:7px; height:7px; border-radius:50%; background:rgba(43,35,32,.25); }
+  .tut-dot.active{ background:var(--stamp-red); }
+  .tut-actions{ display:flex; justify-content:space-between; align-items:center; margin-top:16px; }
+  .tut-skip{ background:none; border:none; font-family:'Space Mono',monospace; font-size:12px; opacity:.55; cursor:pointer; text-decoration:underline; }
+
+  footer.credit{
+    position:absolute; bottom:10px; width:100%; text-align:center;
+    font-size:10px; opacity:.3; letter-spacing:.1em;
+  }
+
+  /* ================= STICKER-POP THEME (matches the menu + intro) ================= */
+  :root{ --board-charcoal:#6EC3F2; --ticket-cream:#FFF3DC; --stamp-red:#FF8FB1; --ember-gold:#FFCB2E; --herb-green:#7ED9B5; --ink:#1B0F08; }
+  html,body{ color:var(--ink); font-family:Figtree,'Space Mono',system-ui,sans-serif;
+    background:#6EC3F2 repeating-conic-gradient(from 0deg at 50% 38%, rgba(255,255,255,.28) 0 7deg, transparent 7deg 16deg); }
+  body::before{ content:""; position:fixed; inset:0; pointer-events:none; background-image:radial-gradient(rgba(27,15,8,.10) 2px,transparent 2.6px); background-size:20px 20px; }
+  .ticket{ border:3.5px solid var(--ink); border-radius:22px; box-shadow:6px 8px 0 var(--ink); }
+  .ticket::before,.ticket::after{ display:none; }
+  .eyebrow{ display:table; margin:0 auto 10px; background:var(--stamp-red); color:var(--ink); border:3px solid var(--ink); border-radius:99px; padding:.35em 1em; letter-spacing:.14em; box-shadow:3px 4px 0 var(--ink); transform:rotate(-2deg); }
+  h1.display{ color:var(--ink); text-shadow:3px 3px 0 var(--ember-gold); }
+  .subtext,.rest-name{ opacity:.8; }
+  .big-btn{ background:var(--ember-gold); color:var(--ink); border:3.5px solid var(--ink); border-radius:16px; box-shadow:4px 5px 0 var(--ink); }
+  .big-btn:active{ transform:translate(4px,5px); box-shadow:0 0 0 var(--ink); }
+  .big-btn.pulse{ animation:none; }
+  .ghost-btn{ background:#fff; border:3px solid var(--ink); border-radius:14px; box-shadow:3px 4px 0 var(--ink); font-family:Figtree,sans-serif; }
+  .ghost-btn:active{ transform:translate(3px,4px); box-shadow:none; }
+  .diff-btn.selected{ background:var(--ink); }
+  .timer{ color:var(--ink); background:var(--ember-gold); border:3px solid var(--ink); border-radius:99px; padding:.2em .8em; box-shadow:3px 4px 0 var(--ink); }
+  .peek-btn{ border:3px solid var(--ink); border-radius:12px; background:var(--stamp-red); box-shadow:3px 4px 0 var(--ink); }
+  #board-wrap{ border:3.5px solid var(--ink); border-radius:18px; box-shadow:6px 8px 0 var(--ink); }
+  .piece{ border-radius:4px; box-shadow:0 2px 0 rgba(27,15,8,.5), inset 0 0 0 1.5px rgba(255,255,255,.5); }
+  .piece.selected{ box-shadow:0 0 0 4px var(--ink), 0 0 0 8px var(--ember-gold); }
+  .piece.locked{ outline:3px solid rgba(126,217,181,.8); }
+  .stamp{ color:var(--ink); background:var(--stamp-red); border:4px solid var(--ink); box-shadow:4px 5px 0 var(--ink); }
+  .shutter-btn{ border-color:var(--stamp-red); }
+  .tut-card{ border:3.5px solid var(--ink); border-radius:20px; box-shadow:6px 8px 0 var(--ink); }
+  .tut-step-label{ color:var(--ink); }
+  .tut-tile{ outline:2.5px solid var(--ink); } .tut-dot.active{ background:var(--ink); }
+  #tutorialOverlay{ background:rgba(27,15,8,.7); }
+  footer.credit{ opacity:.55; }
+  /* sign-up form on the start screen */
+  .signup{ display:grid; gap:8px; margin:14px auto 6px; max-width:360px; text-align:left; }
+  .signup input[type=text],.signup input[type=tel],.signup input[type=email],.signup input[type=date]{ width:100%; padding:11px 13px; font:600 15px Figtree,sans-serif; color:var(--ink); background:#fff; border:3px solid var(--ink); border-radius:12px; user-select:text; -webkit-user-select:text; }
+  .signup label.tick{ display:flex; gap:9px; align-items:flex-start; font:600 12.5px/1.35 Figtree,sans-serif; }
+  .signup label.tick input{ width:20px; height:20px; accent-color:var(--ink); margin-top:1px; flex:none; }
+  .signup small{ opacity:.65; font:600 11.5px Figtree,sans-serif; }
+  #suErr{ color:#B3203F; font:800 13px Figtree,sans-serif; min-height:1.2em; text-align:center; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- START SCREEN -->
+  <div class="screen active" id="screen-start">
+    <div class="ticket">
+      <div class="rest-name" id="restNameLabel">COFFEE LOUNGE CIO</div>
+      <div class="eyebrow">While You Wait</div>
+      <h1 class="display">Order Up!</h1>
+      <div class="subtext">Snap a selfie or pick a photo. We'll scramble it into a 4&times;4 puzzle.<br>Put it back together before your food arrives.</div>
+
+      <div class="signup" id="signup">
+        <input type="text" id="suName" placeholder="Your name" maxlength="60" autocomplete="name">
+        <input type="tel" id="suPhone" placeholder="Phone number (or email below)" maxlength="20" autocomplete="tel">
+        <input type="email" id="suEmail" placeholder="Email (optional if phone given)" maxlength="80" autocomplete="email">
+        <input type="date" id="suBday" aria-label="Birthday">
+        <small>Birthday (optional): we send you a birthday treat.</small>
+        <label class="tick"><input type="checkbox" id="suAgree"><span>I agree to get offers and birthday wishes from Coffee Lounge CIO.</span></label>
+        <div id="suErr"></div>
+      </div>
+      <div class="action-col">
+        <button class="big-btn pulse" id="takePhotoBtn">📸 Take Your Photo</button>
+        <div class="or-label">or</div>
+        <button class="ghost-btn" id="galleryBtn">🖼️ Choose from Gallery</button>
+      </div>
+      <input type="file" id="cameraInput" accept="image/*" capture="user">
+      <input type="file" id="galleryInput" accept="image/*">
+    </div>
+  </div>
+
+  <!-- PUZZLE SCREEN -->
+  <div class="screen" id="screen-puzzle">
+    <div class="puzzle-header">
+      <div class="timer" id="timerLabel">0:00</div>
+      <button class="peek-btn" id="peekBtn">👀 Hold to Peek</button>
+    </div>
+    <div id="board-wrap">
+      <div id="board"></div>
+    </div>
+  </div>
+  <div id="peek-backdrop"></div>
+  <div id="peek-thumb"></div>
+
+  <!-- LIVE CAMERA OVERLAY -->
+  <div id="cameraOverlay">
+    <video id="cameraVideo" autoplay playsinline muted></video>
+    <div class="camera-controls">
+      <button class="ghost-btn" id="camCancelBtn" style="color:#fff;border-color:#fff;">Cancel</button>
+      <button class="shutter-btn" id="camShutterBtn" aria-label="Take photo"></button>
+    </div>
+    <div class="cam-note">Center your face in the frame, then tap the shutter.</div>
+  </div>
+
+  <!-- TUTORIAL OVERLAY -->
+  <div id="tutorialOverlay">
+    <div class="tut-card">
+      <div class="tut-step-label" id="tutStepLabel">Step 1 of 3</div>
+      <div class="tut-text" id="tutText"></div>
+      <div class="tut-demo" id="tutDemo">
+        <div class="tut-hand" id="tutHand">👆</div>
+        <div class="tut-tile a"></div>
+        <div class="tut-tile b"></div>
+      </div>
+      <div class="tut-dots">
+        <div class="tut-dot" data-i="0"></div>
+        <div class="tut-dot" data-i="1"></div>
+        <div class="tut-dot" data-i="2"></div>
+      </div>
+      <div class="tut-actions">
+        <button class="tut-skip" id="tutSkipBtn">Skip ▶</button>
+        <button class="ghost-btn" id="tutNextBtn">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WIN SCREEN -->
+  <div class="screen" id="screen-win">
+    <div class="ticket" id="winTicket">
+      <div class="stamp">Order Up!</div>
+      <div class="win-time" id="winTimeLabel">Solved in 0:00</div>
+      <div class="btn-row">
+        <button class="big-btn" id="cardBtn">Get Winner Card</button>
+        <button class="ghost-btn" id="playAgainBtn">New Photo</button>
+        <button class="ghost-btn" id="resolveBtn">Shuffle Again</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="credit">TABLE-TIME PUZZLE · MADE FOR THE WAIT</footer>
+</div>
+
+<script>
+(function(){
+  // ---------- Config (edit for your restaurant) ----------
+  const RESTAURANT_NAME = "COFFEE LOUNGE CIO";
+  const PALETTE = ['#FF8FB1', '#FFCB2E', '#7ED9B5', '#6EC3F2'];
+  document.getElementById('restNameLabel').textContent = RESTAURANT_NAME;
+  // ---------- Sign-up (name + phone or email) goes straight to the Google Sheet "Players" tab ----------
+  (function(){
+    const g = id => document.getElementById(id), KEY = "clcio_player";
+    const table = new URLSearchParams(location.search).get("table") || "";
+    try { const v = JSON.parse(localStorage.getItem(KEY) || "{}"); ["Name","Phone","Email","Bday"].forEach(k => { if(v[k]) g("su"+k).value = v[k]; }); g("suAgree").checked = !!v.agree; } catch(e){}
+    let sent = false;
+    function valid(){
+      const nm = g("suName").value.trim(), ph = g("suPhone").value.replace(/[^\d+]/g,""), em = g("suEmail").value.trim();
+      let msg = "";
+      if(!nm) msg = "Please enter your name.";
+      else if(!ph && !em) msg = "Please add a phone number or an email.";
+      else if(ph && ph.replace(/\D/g,"").length < 10) msg = "That phone number looks short.";
+      else if(em && !/^\S+@\S+\.\S+$/.test(em)) msg = "That email does not look right.";
+      g("suErr").textContent = msg; return !msg;
+    }
+    // runs before the photo buttons: no valid sign-up = no game
+    g("screen-start").querySelector(".action-col").addEventListener("click", e => {
+      if(!valid()){ e.stopImmediatePropagation(); e.preventDefault(); return; }
+      const rec = { name:g("suName").value.trim(), phone:g("suPhone").value, email:g("suEmail").value.trim(), birthday:g("suBday").value, agreed:g("suAgree").checked, table:table };
+      try { localStorage.setItem(KEY, JSON.stringify({ Name:rec.name, Phone:rec.phone, Email:rec.email, Bday:rec.birthday, agree:rec.agreed })); } catch(x){}
+      if(!sent){ sent = true; sheetCall("player", { ...rec, game:"table puzzle", result:"played" }); }     // one row per visit; no waiting for it
+    }, true);
+  })();
+
+
+  // ---------- State ----------
+  let gridSize = 4;
+  let boardPx = 0;
+  let tilePx = 0;
+  let currentOrder = [];   // slotIndex -> pieceId
+  let pieceEls = [];       // pieceId -> element
+  let selectedSlot = null;
+  let startTime = null;
+  let timerInterval = null;
+  let imageDataUrl = null;
+  let lastSeconds = 0;
+
+  const screens = {
+    start: document.getElementById('screen-start'),
+    puzzle: document.getElementById('screen-puzzle'),
+    win: document.getElementById('screen-win'),
+  };
+  function showScreen(name){
+    Object.values(screens).forEach(s => s.classList.remove('active'));
+    screens[name].classList.add('active');
+  }
+
+  // ---------- Difficulty selection ----------
+  /* difficulty buttons removed: the puzzle is always 4x4 */
+  (document.getElementById('diffRow')||document.createElement('div')).addEventListener('click', (e)=>{
+    const btn = e.target.closest('.diff-btn');
+    if(!btn) return;
+    document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('selected'));
+    btn.classList.add('selected');
+    gridSize = parseInt(btn.dataset.size, 10);
+  });
+
+  // ---------- Photo capture ----------
+  const cameraInput = document.getElementById('cameraInput');
+  const galleryInput = document.getElementById('galleryInput');
+  let mediaStream = null;
+
+  document.getElementById('takePhotoBtn').addEventListener('click', openLiveCamera);
+  document.getElementById('galleryBtn').addEventListener('click', ()=> galleryInput.click());
+
+  function handleFileInput(inputEl){
+    inputEl.addEventListener('change', (e)=>{
+      const file = e.target.files[0];
+      if(!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev)=>{
+        const img = new Image();
+        img.onload = ()=>{
+          imageDataUrl = squareCrop(img);
+          inputEl.value = '';
+          buildPuzzle(imageDataUrl);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  handleFileInput(cameraInput);
+  handleFileInput(galleryInput);
+
+  // Live in-page camera (fixes browsers that open a file picker instead of the camera)
+  async function openLiveCamera(){
+    const overlay = document.getElementById('cameraOverlay');
+    const video = document.getElementById('cameraVideo');
+    try{
+      mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+      video.srcObject = mediaStream;
+      overlay.classList.add('active');
+    }catch(err){
+      // no camera / permission denied / unsupported -> fall back to native capture input
+      cameraInput.click();
+    }
+  }
+  function closeLiveCamera(){
+    document.getElementById('cameraOverlay').classList.remove('active');
+    if(mediaStream){ mediaStream.getTracks().forEach(t=>t.stop()); mediaStream = null; }
+  }
+  document.getElementById('camCancelBtn').addEventListener('click', closeLiveCamera);
+  document.getElementById('camShutterBtn').addEventListener('click', ()=>{
+    const video = document.getElementById('cameraVideo');
+    const size = Math.min(video.videoWidth, video.videoHeight);
+    const sx = (video.videoWidth - size)/2, sy = (video.videoHeight - size)/2;
+    const canvas = document.createElement('canvas');
+    const outSize = 900;
+    canvas.width = outSize; canvas.height = outSize;
+    const ctx = canvas.getContext('2d');
+    ctx.translate(outSize,0); ctx.scale(-1,1); // mirror to match the selfie preview
+    ctx.drawImage(video, sx, sy, size, size, 0, 0, outSize, outSize);
+    imageDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+    closeLiveCamera();
+    buildPuzzle(imageDataUrl);
+  });
+
+  function squareCrop(img){
+    const size = Math.min(img.width, img.height);
+    const sx = (img.width - size)/2;
+    const sy = (img.height - size)/2;
+    const canvas = document.createElement('canvas');
+    const outSize = 900;
+    canvas.width = outSize; canvas.height = outSize;
+    const ctx = canvas.getContext('2d');
+    // mirror like a selfie mirror for a natural feel
+    ctx.translate(outSize,0); ctx.scale(-1,1);
+    ctx.drawImage(img, sx, sy, size, size, 0, 0, outSize, outSize);
+    return canvas.toDataURL('image/jpeg', 0.9);
+  }
+
+  // ---------- Build & jumble ----------
+  function buildPuzzle(dataUrl){
+    showScreen('puzzle');
+    const board = document.getElementById('board');
+    board.innerHTML = '';
+    pieceEls = [];
+    selectedSlot = null;
+
+    const vmin = Math.min(window.innerWidth, window.innerHeight);
+    boardPx = Math.min(560, vmin * 0.82);
+    tilePx = boardPx / gridSize;
+    board.style.width = boardPx + 'px';
+    board.style.height = boardPx + 'px';
+
+    document.getElementById('peek-thumb').style.backgroundImage = `url(${dataUrl})`;
+
+    const total = gridSize * gridSize;
+    currentOrder = [...Array(total).keys()];
+
+    for(let i=0;i<total;i++){
+      const row = Math.floor(i / gridSize);
+      const col = i % gridSize;
+      const el = document.createElement('div');
+      el.className = 'piece';
+      el.style.width = tilePx + 'px';
+      el.style.height = tilePx + 'px';
+      el.style.backgroundImage = `url(${dataUrl})`;
+      el.style.backgroundSize = boardPx + 'px ' + boardPx + 'px';
+      el.style.backgroundPosition = `-${col*tilePx}px -${row*tilePx}px`;
+      el.dataset.pieceId = i;
+      el.addEventListener('click', ()=> onPieceClick(i));
+      board.appendChild(el);
+      pieceEls[i] = el;
+      // start stacked at center, tiny + rotated
+      const cx = boardPx/2 - tilePx/2;
+      el.style.transition = 'none';
+      el.style.transform = `translate(${cx}px, ${cx}px) scale(.25) rotate(${(Math.random()*360-180).toFixed(0)}deg)`;
+    }
+
+    // shuffle target positions (ensure not already solved)
+    do {
+      shuffle(currentOrder);
+    } while(isSolved());
+
+    // force reflow, then animate each piece to its shuffled slot
+    requestAnimationFrame(()=>{
+      currentOrder.forEach((pieceId, slot)=>{
+        const el = pieceEls[pieceId];
+        const r = Math.floor(slot / gridSize), c = slot % gridSize;
+        setTimeout(()=>{
+          el.style.transition = 'transform .55s cubic-bezier(.22,1.4,.5,1)';
+          el.style.transform = `translate(${c*tilePx}px, ${r*tilePx}px) scale(1) rotate(0deg)`;
+        }, pieceId * 35);
+      });
+    });
+
+    // once the jumble settles, walk the customer through how to play
+    const jumbleDuration = total * 35 + 700;
+    setTimeout(runTutorial, jumbleDuration);
+  }
+
+  function shuffle(arr){
+    for(let i=arr.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [arr[i],arr[j]] = [arr[j],arr[i]];
+    }
+  }
+
+  function slotOf(pieceId){ return currentOrder.indexOf(pieceId); }
+
+  function placeAt(pieceId, slot){
+    const el = pieceEls[pieceId];
+    const r = Math.floor(slot / gridSize), c = slot % gridSize;
+    el.style.transform = `translate(${c*tilePx}px, ${r*tilePx}px) scale(1) rotate(0deg)`;
+  }
+
+  function onPieceClick(pieceId){
+    const slot = slotOf(pieceId);
+    if(selectedSlot === null){
+      selectedSlot = slot;
+      pieceEls[pieceId].classList.add('selected');
+      return;
+    }
+    const firstPieceId = currentOrder[selectedSlot];
+    if(selectedSlot === slot){
+      pieceEls[pieceId].classList.remove('selected');
+      selectedSlot = null;
+      return;
+    }
+    // swap
+    currentOrder[selectedSlot] = pieceId;
+    currentOrder[slot] = firstPieceId;
+    placeAt(pieceId, selectedSlot);
+    placeAt(firstPieceId, slot);
+
+    pieceEls[firstPieceId].classList.remove('selected');
+    selectedSlot = null;
+
+    markLocked();
+    if(isSolved()) setTimeout(onWin, 350);
+  }
+
+  function markLocked(){
+    currentOrder.forEach((pieceId, slot)=>{
+      pieceEls[pieceId].classList.toggle('locked', pieceId === slot);
+    });
+  }
+
+  function isSolved(){
+    return currentOrder.every((pieceId, slot) => pieceId === slot);
+  }
+
+  // ---------- Peek (press and hold) ----------
+  const peekBtn = document.getElementById('peekBtn');
+  const peekThumb = document.getElementById('peek-thumb');
+  const peekBackdrop = document.getElementById('peek-backdrop');
+  function showPeek(){ peekThumb.classList.add('show'); peekBackdrop.classList.add('show'); }
+  function hidePeek(){ peekThumb.classList.remove('show'); peekBackdrop.classList.remove('show'); }
+  ['mousedown','touchstart'].forEach(ev => peekBtn.addEventListener(ev, (e)=>{ e.preventDefault(); showPeek(); }));
+  ['mouseup','mouseleave','touchend'].forEach(ev => peekBtn.addEventListener(ev, hidePeek));
+
+  // ---------- Tutorial (animated, shown once puzzle settles) ----------
+  const tutSteps = [
+    { label:'Step 1 of 3', text:"This is your photo\u2026 all mixed up!", demo:'shuffle' },
+    { label:'Step 2 of 3', text:'Tap any two tiles to swap their places.', demo:'swap' },
+    { label:'Step 3 of 3', text:'Match every tile to finish. Ready?', demo:'done' },
+  ];
+  let tutIndex = 0;
+  let tutTimer = null;
+
+  function typeText(el, text){
+    el.innerHTML = '';
+    [...text].forEach((ch, i)=>{
+      const span = document.createElement('span');
+      span.className = 'char';
+      span.textContent = ch;
+      span.style.animationDelay = (i*18) + 'ms';
+      el.appendChild(span);
+    });
+  }
+
+  function renderTutStep(){
+    const step = tutSteps[tutIndex];
+    document.getElementById('tutStepLabel').textContent = step.label;
+    typeText(document.getElementById('tutText'), step.text);
+    document.querySelectorAll('.tut-dot').forEach((d,i)=> d.classList.toggle('active', i===tutIndex));
+    document.getElementById('tutNextBtn').textContent = (tutIndex === tutSteps.length-1) ? "Let's Play!" : 'Next';
+
+    const tileA = document.querySelector('.tut-tile.a');
+    const tileB = document.querySelector('.tut-tile.b');
+    const hand = document.getElementById('tutHand');
+    tileA.classList.remove('swap-a'); tileB.classList.remove('swap-b');
+    hand.style.left = '38%';
+    clearTimeout(tutTimer);
+    if(step.demo === 'swap'){
+      tutTimer = setTimeout(()=>{
+        hand.style.transition = 'left .4s ease';
+        hand.style.left = '58%';
+        tileA.classList.add('swap-a');
+        tileB.classList.add('swap-b');
+      }, 500);
+    }
+  }
+
+  function runTutorial(){
+    tutIndex = 0;
+    document.getElementById('tutorialOverlay').classList.add('active');
+    renderTutStep();
+  }
+  function endTutorial(){
+    document.getElementById('tutorialOverlay').classList.remove('active');
+    clearTimeout(tutTimer);
+    startTimer();
+  }
+  document.getElementById('tutNextBtn').addEventListener('click', ()=>{
+    if(tutIndex === tutSteps.length-1){ endTutorial(); return; }
+    tutIndex++;
+    renderTutStep();
+  });
+  document.getElementById('tutSkipBtn').addEventListener('click', endTutorial);
+  document.querySelectorAll('.tut-dot').forEach(dot=>{
+    dot.addEventListener('click', ()=>{ tutIndex = parseInt(dot.dataset.i,10); renderTutStep(); });
+  });
+
+  // ---------- Timer ----------
+  function startTimer(){
+    startTime = Date.now();
+    clearInterval(timerInterval);
+    timerInterval = setInterval(()=>{
+      const s = Math.floor((Date.now()-startTime)/1000);
+      document.getElementById('timerLabel').textContent = fmtTime(s);
+    }, 250);
+  }
+  function fmtTime(s){
+    const m = Math.floor(s/60), r = s%60;
+    return m + ':' + String(r).padStart(2,'0');
+  }
+
+  // ---------- Win ----------
+  function onWin(){
+    clearInterval(timerInterval);
+    const totalSec = Math.floor((Date.now()-startTime)/1000);
+    document.getElementById('winTimeLabel').textContent = `Solved in ${fmtTime(totalSec)}`;
+    showScreen('win');
+    launchConfetti();
+    lastSeconds = totalSec;
+    try{ parent.postMessage({type:'won', seconds:totalSec, photo:imageDataUrl},'*'); }catch(e){}
+  }
+
+  function launchConfetti(){
+    const ticket = document.getElementById('winTicket');
+    for(let i=0;i<36;i++){
+      const c = document.createElement('div');
+      c.className = 'confetti-piece';
+      c.style.left = Math.random()*100 + '%';
+      c.style.background = PALETTE[Math.floor(Math.random()*PALETTE.length)];
+      c.style.animationDuration = (1.6 + Math.random()*1.2) + 's';
+      c.style.animationDelay = (Math.random()*0.4) + 's';
+      ticket.appendChild(c);
+      setTimeout(()=>c.remove(), 3200);
+    }
+  }
+
+  document.getElementById('cardBtn').addEventListener('click', ()=>{ try{ parent.postMessage({type:'card', seconds:lastSeconds, photo:imageDataUrl},'*'); }catch(e){} });
+  document.getElementById('playAgainBtn').addEventListener('click', ()=>{
+    showScreen('start');
+  });
+  document.getElementById('resolveBtn').addEventListener('click', ()=>{
+    if(imageDataUrl) buildPuzzle(imageDataUrl);
+  });
+
+})();
+</script>
+</body>
+</html>

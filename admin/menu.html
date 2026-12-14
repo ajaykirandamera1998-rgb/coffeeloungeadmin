@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Coffee Lounge CIO</title>
+<meta name="theme-color" content="#3A2012">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Figtree:wght@400;600;800&family=Bungee&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="parts/style.css">
+</head><body>
+<div id="progress"></div>
+<div id="wipe"><img src="images/logo.webp" alt=""></div>
+<div id="curA"></div><div id="curB"></div>
+
+<!-- LOADER: the logo fills with colour while the intro downloads -->
+<div id="loader"><div class="lg"><img class="base" src="images/logo.webp" alt=""><img class="fill" id="lFill" src="images/logo.webp" alt=""></div><b id="lPct">0%</b></div>
+
+<!-- SCREEN 1 · INTRO (plays by itself, no buttons). At its end the "Open Menu" button fades in. -->
+<section id="intro"><iframe id="introFrame" title="Intro"></iframe>
+  <button id="openMenu" class="big" hidden>Open Menu</button></section>
+
+<!-- SCREEN 2 · THE EIGHT STALLS (cards are dealt onto the table) -->
+<section id="stalls" hidden>
+  <img class="mini-logo" src="images/logo.webp" alt="Coffee Lounge CIO">
+  <small class="eyebrow">Hanamkonda · Feed the vibe · Stuffed with Games</small>
+  <h2 id="stallsTitle">Eight kitchens. One table. Zero chill.</h2><div id="stallGrid"></div>
+</section>
+
+<!-- SCREEN 3 · THE STALL: hero + menu -->
+<main id="app" hidden>
+  <div class="topbar">
+    <header><button id="backStalls" aria-label="All stalls">&lsaquo; Stalls</button>
+      <img src="images/logo.webp" alt="Coffee Lounge CIO"><span id="tableTag"></span></header>
+    <nav id="stallBar"></nav>
+  </div>
+  <section id="hero"></section>
+  <div class="ticker" id="ticker" aria-hidden="true"></div>
+  <div class="ticker b2" id="ticker2" aria-hidden="true"></div>
+  <div class="mhead"><small class="eyebrow">Fresh from the kitchen</small><h3 id="mTitle"></h3></div>
+  <nav id="cats"></nav>
+  <div id="list"></div>
+  <p class="hint">Tip: hold an icon and drag it to the tray, or tap +</p>
+</main>
+
+<!-- Always on top: the tray (cart) bar and Pandu Mama's dock -->
+<div id="tray" hidden><button id="trayBtn"></button></div>
+<div id="dock">
+  <img src="images/panda.webp" alt="">
+  <div><b>Pandu Mama AI</b><small>Not sure what to eat? Ask me</small></div>
+  <button id="micBtn" aria-label="Speak">🎤</button>
+  <button id="chatBtn" class="pill">Open Chat</button>
+</div>
+
+<!-- Pandu chat -->
+<section id="chat" class="sheet" hidden>
+  <div class="grab"></div>
+  <h3><img src="images/panda.webp" alt=""><span>Pandu Mama AI<small>Ask me anything to order</small></span>
+    <button id="voiceBtn" aria-label="Voice on/off">🔊</button><button id="chatClose" aria-label="Close">✕</button></h3>
+  <div id="chatLog"></div>
+  <div id="quick"></div>
+  <form id="chatForm"><input id="chatText" placeholder="Tell me what you feel like…" autocomplete="off"><button class="pill">Send</button></form>
+</section>
+
+<!-- Cart -->
+<section id="cart" class="sheet paper" hidden>
+  <div class="grab"></div>
+  <h3><span>Your tray</span><button id="cartClose" aria-label="Close">✕</button></h3>
+  <div id="cartLines"></div>
+  <div id="cartPair"></div>
+  <p class="total"><span>Total</span><b id="cartTotal"></b></p>
+  <label>Table number <input id="table" inputmode="numeric" placeholder="e.g. 12"></label>
+  <p id="tableErr" class="err" hidden>Please enter your table number.</p>
+  <button class="big" id="placeBtn"><span>Hold to lock in your order · pay at counter</span></button>
+</section>
+
+<!-- Order placed -->
+<section id="done" class="full" hidden>
+  <h2>Ate that!<br>Order's in.</h2><p id="doneInfo"></p>
+  <button class="big" id="playBtn">Play while you wait</button>
+  <button class="ghost" id="moreBtn">Order something more</button>
+</section>
+
+<!-- Game (its own file: parts/game.html) -->
+<section id="game" class="full" hidden><button id="gameBack">‹ Back to my order</button><iframe id="gameFrame" title="Game"></iframe></section>
+
+<!-- Winner card -->
+<section id="card" class="full" hidden>
+  <img id="cardImg" alt="Your winner card">
+  <canvas id="cardCanvas" width="1080" height="1080" hidden></canvas>
+  <p class="cardTip">Press and hold the card to save it, then post it and challenge your friends!</p>
+  <div class="row2"><button class="big" id="cardSave">Download</button><button class="big" id="cardShare" hidden>Share</button></div>
+  <button class="ghost" id="cardClose">Close</button>
+</section>
+
+<div id="toast"></div>
+
+<!-- The parts, in the order they are needed. Each file does ONE job. -->
+<script src="parts/vendor/gsap.min.js"></script>
+<script src="parts/vendor/ScrollTrigger.min.js"></script>
+<script src="parts/config.js"></script>
+<script src="parts/fx.js"></script>
+<script src="parts/menu-data.js"></script>
+<script src="parts/cart.js"></script>
+<script src="parts/hero.js"></script>
+<script src="parts/strips.js"></script>
+<script src="parts/menu.js"></script>
+<script src="parts/stalls.js"></script>
+<script src="parts/voice.js"></script>
+<script src="parts/pandu.js"></script>
+<script src="parts/winner-card.js"></script>
+<script src="parts/start.js"></script>
+</body></html>
