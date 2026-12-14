@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coffee Lounge CIO · Staff</title><meta name="robots" content="noindex">
+<style>
+  :root{--ink:#1B0F08;--paper:#FFF3DC;--yellow:#FFCB2E;--pink:#FF8FB1;--mint:#7ED9B5;--sky:#6EC3F2}
+  *{box-sizing:border-box} body{margin:0;font:16px/1.4 system-ui,Arial,sans-serif;background:var(--paper);color:var(--ink);padding:14px;max-width:760px;margin:auto}
+  h1{font-size:22px;margin:6px 0} button,input{font:inherit;padding:10px 14px;border-radius:12px;border:2.5px solid var(--ink);background:#fff;color:var(--ink)}
+  button{background:var(--yellow);font-weight:800;cursor:pointer;box-shadow:2px 3px 0 var(--ink)} button:active{transform:translate(2px,3px);box-shadow:none}
+  .tabs{display:flex;gap:8px;margin:10px 0} .tabs button{background:#fff;flex:1} .tabs .on{background:var(--ink);color:var(--paper)} .muted{opacity:.65;font-size:13px}
+  .ord{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:12px 14px;margin:12px 0;box-shadow:4px 5px 0 var(--ink)}
+  .ord.fresh{background:#FFF8CC;animation:pulse 1.2s ease 3} @keyframes pulse{50%{box-shadow:0 0 0 8px rgba(255,143,177,.7),4px 5px 0 var(--ink)}}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .tbl{font:900 32px/1 system-ui;background:var(--pink);border:3px solid var(--ink);border-radius:12px;padding:6px 12px}
+  .add{background:var(--sky);border:2.5px solid var(--ink);border-radius:99px;padding:2px 10px;font-weight:800;font-size:13px}
+  .ord ul{margin:10px 0;padding:0;list-style:none} .ord li{padding:6px 0;border-bottom:1px dashed #cdb894;font-size:18px} .ord li b{display:inline-block;min-width:36px}
+  .stl{font-size:11px;background:var(--sky);border:1.5px solid var(--ink);border-radius:99px;padding:1px 8px;margin-left:6px}
+  .btns{display:flex;gap:8px;margin-top:8px} .done{background:var(--mint);flex:1;padding:14px;font-size:18px} .cx{background:#fff}
+  .ord.old{opacity:.6;box-shadow:none;border-width:2px;padding:8px 12px} .tot{font-weight:900;font-size:18px}
+  .row{display:flex;align-items:center;gap:10px;background:#fff;border:2.5px solid var(--ink);border-radius:14px;padding:8px 10px;margin:8px 0}
+  .row.off{opacity:.55} .row .ic{font-size:26px;width:34px;text-align:center} .row .nm{flex:1;min-width:0} .row .nm small{display:block;opacity:.6}
+  .sw{background:#fff!important;min-width:100px;box-shadow:none} .sw.on{background:var(--mint)!important}
+  .stallbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0} .stallbar button{background:#fff} .stallbar .on{background:var(--pink)}
+  #msg{padding:30px 10px;text-align:center}
+</style></head><body>
+<h1>Coffee Lounge CIO · Staff <span class="muted" id="when"></span></h1>
+<div id="msg" hidden></div>
+<div id="panel" hidden>
+  <div class="tabs"><button class="on" data-t="orders">Orders</button><button data-t="menu">Sold out?</button></div>
+  <div id="view"></div>
+</div>
+<script src="parts/config.js"></script><script src="parts/menu-data.js"></script>
+<script>
+// STAFF PAGE: no password to type. The owner gives staff a link like  staff.html?k=SECRET-WORD  (the word is STAFF_KEY in Code.gs).
+// Open it once on the tablet: it is remembered. Orders appear by themselves (beep), tap Done when handled. Switch dishes sold out.
+const G = id => document.getElementById(id);
+let key = "", tab = "orders", seen = null, audio, stallSel = "continental";
+try { const k = new URLSearchParams(location.search).get("k"); if (k) { localStorage.setItem("clcio_staff", k); history.replaceState(null, "", location.pathname); } key = localStorage.getItem("clcio_staff") || ""; } catch (e) {}
+
+async function api(action, extra = {}) {
+  const j = await sheetCall(action, { key, ...extra });
+  if (!j) throw new Error("No connection to the Google Sheet. Check the internet.");
+  if (j.error) throw new Error(j.error);
+  return j;
+}
+function start() {
+  if (!key) { G("msg").hidden = false; G("msg").innerHTML = "<h2>Staff link needed</h2><p>Ask the owner for the staff link and open it once on this device.</p>"; return; }
+  G("panel").hidden = false;
+  try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  const unlock = () => { try { audio && audio.resume(); navigator.wakeLock && navigator.wakeLock.request("screen").catch(() => {}); } catch (e) {} document.removeEventListener("click", unlock); };
+  document.addEventListener("click", unlock);                       // phones allow sound / screen-on only after a tap
+  refresh(); setInterval(refresh, 10000);
+}
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.remove("on")); b.classList.add("on"); tab = b.dataset.t; refresh();
+});
+function beep() {
+  if (!audio) return; try { [0, .22, .44].forEach(t => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 880; o.connect(g); g.connect(audio.destination);
+    g.gain.setValueAtTime(.25, audio.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + t + .18); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + .2); }); } catch (e) {}
+}
+async function refresh() {
+  try { if (tab === "orders") { const { rows = [] } = await api("orders"); G("when").textContent = new Date().toLocaleTimeString(); showOrders(rows); } else await showMenu(); }
+  catch (e) { G("view").innerHTML = "<p style='color:#B3203F;font-weight:700'>" + esc(e.message) + "</p>"; }
+}
+function itemsOf(r) { try { const a = JSON.parse(r.json); if (Array.isArray(a)) return a; } catch (e) {} return String(r.items || "").split("; ").map(x => ({ qty: parseInt(x) || 1, name: x.replace(/^\d+x\s*/, ""), stall: "" })); }
+const ago = t => { const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 60000)); return m < 1 ? "just now" : m < 60 ? m + " min ago" : Math.floor(m / 60) + " h " + (m % 60) + " min ago"; };
+function card(r, fresh) {
+  const its = itemsOf(r), multi = new Set(its.map(i => i.stall)).size > 1;
+  return `<div class="ord ${fresh ? "fresh" : ""}"><div class="top"><span class="tbl">Table ${esc(r.table)}</span>${r.note ? `<span class="add">${esc(r.note)}</span>` : ""}<span class="muted">${esc(r.id)} · ${ago(r.time)}</span></div>
+    <ul>${its.map(i => `<li><b>${esc(i.qty)}×</b> ${esc(i.name)}${multi && i.stall ? `<span class="stl">${esc(i.stall)}</span>` : ""}</li>`).join("")}</ul>
+    <div class="top"><span class="tot">₹${esc(r.total)}</span></div>
+    <div class="btns"><button class="done" onclick="setStatus('${esc(r.id)}','Served')">✓ Done</button><button class="cx" onclick="if(confirm('Cancel this order?'))setStatus('${esc(r.id)}','Cancelled')">Cancel</button></div></div>`;
+}
+function showOrders(rows) {
+  const news = rows.filter(r => r.status === "New" || r.status === "Preparing" || r.status === "Ready").reverse();          // oldest first
+  const today = new Date().toDateString(), old = rows.filter(r => (r.status === "Served" || r.status === "Cancelled") && new Date(r.time).toDateString() === today).slice(0, 12);
+  const fresh = new Set(); if (seen) { news.forEach(r => { if (!seen.has(r.id)) fresh.add(r.id); }); if (fresh.size) beep(); }
+  seen = new Set(news.map(r => r.id)); document.title = (news.length ? "(" + news.length + ") " : "") + "Coffee Lounge CIO · Staff";
+  G("view").innerHTML = `<h2 style="margin:6px 0">${news.length ? news.length + " waiting" : "All clear ✨"}</h2>` + (news.map(r => card(r, fresh.has(r.id))).join("") || "<p class='muted'>New orders appear here by themselves, with a beep.</p>") +
+    (old.length ? `<h3 class="muted" style="margin-top:26px">Done today</h3>` + old.map(r => `<div class="ord old"><div class="top"><b>Table ${esc(r.table)} · ${esc(r.id)}</b><span>${esc(r.status)} · ₹${esc(r.total)}</span></div><div class="muted">${esc(r.items)}</div></div>`).join("") : "");
+}
+async function setStatus(id, status) { try { await api("status", { id, status }); } catch (e) { alert(e.message); } refresh(); }
+async function showMenu() {
+  const { rows = [] } = await api("menu"), stalls = CONFIG.stalls.filter(s => s.ready);
+  G("view").innerHTML = `<div class="stallbar">${stalls.map(s => `<button class="${s.id === stallSel ? "on" : ""}" onclick="stallSel='${s.id}';refresh()">${s.icon} ${esc(s.name)}</button>`).join("")}</div>` +
+    (rows.filter(r => r.stall === stallSel).map(r => { const off = String(r.avail).toLowerCase() === "no";
+      return `<div class="row ${off ? "off" : ""}"><div class="ic">${esc(r.icon || "🍽️")}</div><div class="nm"><b>${esc(r.name)}</b><small>${esc(r.cat)}</small></div>
+      <button class="sw ${off ? "" : "on"}" onclick="toggle('${esc(r.id)}',${off})">${off ? "Sold out" : "Available"}</button></div>`; }).join("") || "<p class='muted'>The owner has not loaded the menu into the Sheet yet.</p>");
+}
+async function toggle(id, makeAvail) { try { await api("menuset", { id, avail: makeAvail }); } catch (e) { alert(e.message); } refresh(); }
+start();
+</script></body></html>
